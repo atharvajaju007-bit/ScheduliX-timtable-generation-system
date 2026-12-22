@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # ScheduleX
 
 ScheduleX builds weekly college timetables around room capacity, teacher availability, lunch breaks and lab groups. Run it locally, inspect the result by class, teacher or room, then export a PDF or an Excel workbook.
@@ -115,3 +116,7 @@ On macOS or Linux, use `.venv/bin/python -m pytest -q`.
 - SQLite files and the local signing key in `backend/instance/` are ignored by Git. Keep these files out of public uploads.
 - Lab groups meet sequentially with one teacher. Use weekly lab hours divisible by the block length because the solver rounds to whole blocks.
 - The app stores the latest successful timetable. Regenerate after changing inputs. The search has a time limit and cannot guarantee an optimal solution.
+=======
+# ScheduliX-timtable-generation-system
+ScheduleX is an intelligent college timetable generator that combines constraint satisfaction, genetic algorithms and simulated annealing to create conflict-free schedules while optimising faculty workload, room allocation and lab scheduling. Built with Python, Flask and SQLite.
+>>>>>>> 8e166cd7ddaa258098d51b1409063e8a6e97440a
