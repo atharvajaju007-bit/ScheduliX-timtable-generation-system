@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScheduleX &mdash; Easy College Timetables</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="login-overlay" id="loginOverlay">
+  <form class="login-card" id="loginForm">
+    <div class="brand-mark" style="margin:0 auto 14px">SX</div>
+    <h2>Welcome to ScheduleX</h2>
+    <p class="muted">Sign in to set up your college and create timetables.</p>
+    <input type="text" name="username" placeholder="Username" aria-label="Username" autocomplete="username" required>
+    <input type="password" name="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
+    <button type="submit">Sign in</button>
+    <p class="muted small">Use the account you created in the terminal when you first started ScheduleX.</p>
+    <p class="login-error" id="loginError"></p>
+  </form>
+</div>
+
+<dialog id="seedDialog" aria-labelledby="seedTitle" aria-describedby="seedNotice">
+  <form method="dialog">
+    <h2 id="seedTitle">Load sample data?</h2>
+    <p id="seedNotice">This replaces all teachers, subjects, classes, rooms, assignments,
+      unavailable times, breaks, timetables and run history. Your sign-in stays the same.</p>
+    <p class="warning-note">You cannot undo this. Cancel to keep your current data.</p>
+    <div class="dialog-actions">
+      <button type="submit" value="cancel" class="ghost-btn" autofocus>Cancel</button>
+      <button type="submit" value="replace" id="confirmSeed">Replace data</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="app" id="appRoot" style="display:none">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">SX</div>
+      <div class="brand-text">
+        <div class="brand-title">ScheduleX</div>
+        <div class="brand-sub">college timetable maker</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-view="dashboard"><span class="nav-idx">&#8962;</span>Home</button>
+      <div class="nav-group">Set up your college</div>
+      <button class="nav-item" data-view="faculty"><span class="nav-idx">1</span>Teachers</button>
+      <button class="nav-item" data-view="subjects"><span class="nav-idx">2</span>Subjects</button>
+      <button class="nav-item" data-view="rooms"><span class="nav-idx">3</span>Rooms</button>
+      <button class="nav-item" data-view="classes"><span class="nav-idx">4</span>Classes</button>
+      <button class="nav-item" data-view="assign"><span class="nav-idx">5</span>Who teaches what</button>
+      <div class="nav-group">Optional</div>
+      <button class="nav-item" data-view="availability"><span class="nav-idx">+</span>Unavailable times &amp; breaks</button>
+      <button class="nav-item" data-view="import"><span class="nav-idx">+</span>Import from spreadsheet</button>
+      <div class="nav-group">Make &amp; see your timetable</div>
+      <button class="nav-item" data-view="generate"><span class="nav-idx">6</span>Create timetable</button>
+      <button class="nav-item" data-view="viewer"><span class="nav-idx">7</span>View timetables</button>
+      <button class="nav-item" data-view="graph"><span class="nav-idx">&middot;</span>Clash map</button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button id="seedBtn" class="ghost-btn">Load sample data</button>
+      <button id="logoutBtn" class="ghost-btn" style="margin-top:8px;color:var(--danger)">Sign out</button>
+      <div class="status-line" id="dbStatus">Connecting&hellip;</div>
+    </div>
+  </aside>
+
+  <main class="content">
+
+    <!-- DASHBOARD -->
+    <section class="view active" id="view-dashboard">
+      <header class="view-head">
+        <h1>Welcome to ScheduleX</h1>
+        <p>Build a clash-free college timetable in a few simple steps.</p>
+      </header>
+
+      <div class="grid-stats" id="statGrid">
+        <div class="stat-card"><div class="stat-label">Teachers</div><div class="stat-value" id="statFaculty">&mdash;</div></div>
+        <div class="stat-card"><div class="stat-label">Subjects</div><div class="stat-value" id="statSubjects">&mdash;</div></div>
+        <div class="stat-card"><div class="stat-label">Classes</div><div class="stat-value" id="statClasses">&mdash;</div></div>
+        <div class="stat-card"><div class="stat-label">Rooms</div><div class="stat-value" id="statRooms">&mdash;</div></div>
+        <div class="stat-card"><div class="stat-label">Sessions</div><div class="stat-value" id="statSessions">&mdash;</div><div id="statPeriods" class="stat-context"></div></div>
+        <div class="stat-card"><div class="stat-label">Latest penalty</div><div class="stat-value" id="statScore">&mdash;</div><div class="stat-context">Lower is better</div></div>
+      </div>
+
+      <div class="panel">
+        <h2>Get started in 5 steps</h2>
+        <ol class="pipeline">
+          <li><b>Add your teachers, subjects, rooms and classes.</b> <button type="button" class="link-btn" data-goto="faculty">Start with Teachers &rarr;</button></li>
+          <li><b>Say who teaches what</b> &mdash; choose the teacher for each subject of each class. <button type="button" class="link-btn" data-goto="assign">Open &rarr;</button></li>
+          <li><b>Optional:</b> mark times a teacher or room is not available, and set a lunch break. <button type="button" class="link-btn" data-goto="availability">Open &rarr;</button></li>
+          <li><b>Create your timetable</b> &mdash; one click, and every lesson is placed with no clashes. <button type="button" class="link-btn" data-goto="generate">Open &rarr;</button></li>
+          <li><b>View and download it</b> for any class, teacher or room, as PDF or Excel. <button type="button" class="link-btn" data-goto="viewer">Open &rarr;</button></li>
+        </ol>
+        <p class="muted" style="margin-top:12px">For a demo, choose <b>Load sample data</b>. Confirming replaces your current schedule and setup.</p>
+      </div>
+
+      <div class="panel" id="lastRunPanel" style="display:none">
+        <h2>Your latest timetable</h2>
+        <div id="lastRunBody"></div>
+      </div>
+
+      <div class="panel" id="workloadPanel" style="display:none">
+        <h2>How busy each teacher is, day by day</h2>
+        <div id="workloadChart"></div>
+      </div>
+    </section>
+
+    <!-- FACULTY -->
+    <section class="view" id="view-faculty">
+      <header class="view-head"><h1>Teachers</h1><p>Add the teachers who will take classes.</p></header>
+      <div class="panel form-panel">
+        <form id="facultyForm" class="inline-form">
+          <input type="text" name="name" placeholder="Teacher name (e.g. Prof. Sharma)" required>
+          <label class="field-with-hint">
+            <input type="number" name="max_load_per_week" placeholder="Most hours per week" value="20" min="1" max="40">
+            <span class="field-hint">The most hours per week this teacher should teach</span>
+          </label>
+          <button type="submit">Add teacher</button>
+        </form>
+      </div>
+      <div class="panel">
+        <table class="data-table" id="facultyTable">
+          <thead><tr>
+            <th>Name</th>
+            <th>Weekly teaching load <span class="info-dot" title="How many hours this person is actually scheduled to teach, out of the maximum you've allowed. Fills in after you create a timetable.">?</span></th>
+            <th></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SUBJECTS -->
+    <section class="view" id="view-subjects">
+      <header class="view-head"><h1>Subjects</h1><p>Add each subject and how many lessons it needs every week.</p></header>
+      <div class="panel form-panel">
+        <form id="subjectForm" class="inline-form">
+          <input type="text" name="name" placeholder="Subject name" required>
+          <input type="text" name="code" placeholder="Code (e.g. CS102)">
+          <label class="field-with-hint">
+            <input type="number" name="hours_per_week" placeholder="Lessons per week" value="3" min="1" max="10">
+            <span class="field-hint">Periods per week for each class or lab group</span>
+          </label>
+          <label class="check-label"><input type="checkbox" name="is_lab" id="isLabCheckbox"> This is a lab (practical) subject</label>
+          <label class="field-with-hint" id="labBlockField">
+            <input type="number" name="lab_block_length" placeholder="Periods per lab" value="2" min="1" max="4">
+            <span class="field-hint">Periods in a row for each lab (e.g. 2 = a double period)</span>
+          </label>
+          <button type="submit">Add subject</button>
+        </form>
+        <p class="warning-note" id="labRoomWarning" style="display:none">
+          &#9888;&#65039; You've marked this as a Laboratory. Make sure at least one room is set to type <b>Laboratory</b> in the Rooms tab, or the timetable cannot be created.
+        </p>
+      </div>
+      <div class="panel">
+        <table class="data-table" id="subjectsTable">
+          <thead><tr>
+            <th>Name</th><th>Code</th><th>Type</th>
+            <th>Lessons per week</th>
+            <th>Scheduled so far <span class="info-dot" title="Total lessons placed in the current timetable for this subject, across every class and lab group. This can be higher than 'Lessons per week' when several classes or lab groups take the subject.">?</span></th>
+            <th></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ROOMS -->
+    <section class="view" id="view-rooms">
+      <header class="view-head"><h1>Rooms</h1><p>Add your lecture rooms and labs, and how many seats each has.</p></header>
+      <div class="panel form-panel">
+        <form id="roomForm" class="inline-form">
+          <input type="text" name="name" placeholder="Room name (e.g. R101)" required>
+          <select name="room_type"><option value="lecture">Lecture room</option><option value="lab">Laboratory</option></select>
+          <input type="number" name="capacity" placeholder="Capacity (seats)" value="60" min="1">
+          <button type="submit">Add room</button>
+        </form>
+      </div>
+      <div class="panel"><table class="data-table" id="roomsTable"><thead><tr><th>Name</th><th>Type</th><th>Capacity <span class="info-dot" title="Number of seats. A lecture needs a room that fits the whole class; a lab needs a room that fits one lab group.">?</span></th><th></th></tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <!-- CLASSES -->
+    <section class="view" id="view-classes">
+      <header class="view-head"><h1>Classes</h1><p>Add each class (division) that needs a timetable.</p></header>
+      <div class="panel form-panel">
+        <form id="classForm" class="inline-form">
+          <input type="text" name="name" placeholder="Class name (e.g. CSE-A)" required>
+          <input type="number" name="strength" placeholder="Number of students" value="60" min="1">
+          <label class="field-with-hint">
+            <input type="number" name="lab_batches" placeholder="Lab groups" value="3" min="1" max="10">
+            <span class="field-hint">How many groups the class splits into for labs (e.g. 3 = Batch 1, 2 and 3, each doing the lab at a different time)</span>
+          </label>
+          <button type="submit">Add class</button>
+        </form>
+      </div>
+      <div class="panel">
+        <table class="data-table" id="classesTable">
+          <thead><tr>
+            <th>Name</th><th>Students</th>
+            <th>Lab groups <span class="info-dot" title="Each lab group gets its own lab session at a different time, with the same teacher, in a lab room.">?</span></th>
+            <th></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ASSIGN -->
+    <section class="view" id="view-assign">
+      <header class="view-head"><h1>Who teaches what</h1><p>Pick a class, a subject and the teacher who teaches it, then press Add.</p></header>
+      <div class="panel form-panel">
+        <form id="assignForm" class="inline-form">
+          <select name="class_id" id="assignClass" required></select>
+          <select name="subject_id" id="assignSubject" required></select>
+          <select name="faculty_id" id="assignFaculty" required></select>
+          <button type="submit">Add</button>
+        </form>
+        <p class="warning-note" id="assignBatchWarning" style="display:none">
+          &#9888;&#65039; This is a lab subject. If this class has multiple batches, the faculty you assign must personally supervise <b>every batch</b> &mdash; avoid assigning the <b>same</b> faculty to this lab for more than one class, or they may be overloaded past a normal week.
+        </p>
+      </div>
+      <div class="panel"><table class="data-table" id="assignTable"><thead><tr><th>Class</th><th>Subject</th><th>Type</th><th>Periods per group</th><th>Teacher</th><th></th></tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <!-- AVAILABILITY -->
+    <section class="view" id="view-availability">
+      <header class="view-head"><h1>Unavailable times &amp; breaks</h1><p>Tell us when a teacher or room can't be used, and set your lunch break. Every other time counts as free.</p></header>
+      <div class="panel form-panel">
+        <div class="tabs">
+          <button class="tab active" data-avail="faculty">Teacher</button>
+          <button class="tab" data-avail="room">Room</button>
+        </div>
+        <form id="availForm" class="inline-form">
+          <select name="faculty_id" id="availFaculty"></select>
+          <select name="room_id" id="availRoom" style="display:none"></select>
+          <select name="day_index" id="availDay" required></select>
+          <select name="period_index" id="availPeriod" required></select>
+          <button type="submit">Mark as unavailable</button>
+        </form>
+      </div>
+      <div class="panel">
+        <h2>Lunch or break time</h2>
+        <p class="muted">Tick a period to make it a break on every day. No lessons are placed in a break. Leave everything unticked if you don't need one.</p>
+        <div id="breakPeriods" class="inline-form"></div>
+      </div>
+      <div class="panel"><table class="data-table" id="availTable"><thead><tr><th id="availColHead">Teacher</th><th>Day</th><th>Period</th><th></th></tr></thead><tbody></tbody></table></div>
+    </section>
+
+    <!-- IMPORT -->
+    <section class="view" id="view-import">
+      <header class="view-head"><h1>Import from a spreadsheet</h1><p>Add many teachers, subjects, rooms or classes at once. Save your spreadsheet as CSV, copy everything in it and paste it below.</p></header>
+      <div class="panel form-panel">
+        <form id="importForm">
+          <div class="inline-form" style="margin-bottom:12px">
+            <select name="entity" id="importEntity">
+              <option value="faculty">Teachers</option>
+              <option value="subjects">Subjects</option>
+              <option value="rooms">Rooms</option>
+              <option value="classes">Classes</option>
+            </select>
+            <span class="muted" id="importHeaderHint"></span>
+          </div>
+          <textarea name="csv" id="importCsv" rows="8" placeholder="Paste your spreadsheet here. The first row must be the column names." style="width:100%;background:var(--panel-2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:10px;font-family:'JetBrains Mono',monospace;font-size:12.5px;"></textarea>
+          <div style="margin-top:12px"><button type="submit">Import</button></div>
+        </form>
+      </div>
+      <div class="panel" id="importResult" style="display:none"></div>
+    </section>
+
+    <!-- GENERATE -->
+    <section class="view" id="view-generate">
+      <header class="view-head"><h1>Create timetable</h1><p>Schedule lectures and lab groups around breaks, room capacity and teacher availability.</p></header>
+      <div class="panel form-panel">
+        <form id="generateForm">
+          <button type="submit" id="generateBtn">Create timetable</button>
+          <details class="advanced">
+            <summary>Search settings and baseline comparison</summary>
+            <div class="inline-form" style="margin-top:12px">
+              <label>Options to try <input type="number" name="population_size" value="24" min="4" max="100"></label>
+              <label>Improvement rounds <input type="number" name="generations" value="18" min="1" max="200"></label>
+              <label>Search time (seconds) <input type="number" name="time_budget_seconds" value="8" min="1" max="60"></label>
+              <label>Fine-tuning time (seconds) <input type="number" name="refine_seconds" value="4" min="0" max="30"></label>
+              <button type="button" id="generateBacktrackBtn" class="ghost-btn" style="width:auto">Try the basic method (for comparison)</button>
+            </div>
+          </details>
+        </form>
+      </div>
+      <div class="panel" id="generateResult" aria-live="polite" style="display:none"></div>
+      <div class="panel" id="gaLogPanel" style="display:none">
+        <h2>Search history</h2>
+        <div id="gaLogBody"></div>
+      </div>
+    </section>
+
+    <!-- VIEWER -->
+    <section class="view" id="view-viewer">
+      <header class="view-head"><h1>View timetables</h1><p>See the timetable for a class, a teacher or a room, and download it.</p></header>
+      <div class="panel form-panel viewer-tools">
+        <div class="tabs">
+          <button class="tab active" data-mode="class">By class</button>
+          <button class="tab" data-mode="faculty">By teacher</button>
+          <button class="tab" data-mode="room">By room</button>
+        </div>
+        <select id="viewerSelect" aria-label="Choose a timetable"></select>
+        <div class="export-row">
+          <a id="exportPdf" class="ghost-btn export-btn" target="_blank">Download PDF</a>
+          <a id="exportXlsx" class="ghost-btn export-btn" target="_blank">Download Excel</a>
+        </div>
+      </div>
+      <div class="panel">
+        <div id="timetableGrid" class="tt-wrap"><p class="muted">Create a timetable first, then choose a class, teacher or room above.</p></div>
+      </div>
+    </section>
+
+    <!-- CONFLICT GRAPH -->
+    <section class="view" id="view-graph">
+      <header class="view-head"><h1>Clash map</h1><p>Each dot is a session. A line connects sessions that share a teacher or class and must happen at different times.</p></header>
+      <div class="panel">
+        <div id="graphLegend" class="graph-legend"></div>
+        <div id="graphWrap" class="graph-wrap"><p class="muted">Create a timetable first.</p></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
